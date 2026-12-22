@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideIonicAngular } from '@ionic/angular';
+import { provideIonicAngular, ToastController } from '@ionic/angular';
 import { provideRouter } from '@angular/router';
 import { LoginPage } from './login.page';
 import { ApiCommandoService } from '../api-commando.service';
@@ -7,12 +7,15 @@ import { ApiCommandoService } from '../api-commando.service';
 describe('LoginPage', () => {
   let component: LoginPage;
   let fixture: ComponentFixture<LoginPage>;
+  let createToast: jasmine.Spy;
 
   beforeEach(async () => {
+    createToast = jasmine.createSpy('create').and.resolveTo({
+      present: jasmine.createSpy('present').and.resolveTo(undefined)
+    });
+
     await TestBed.configureTestingModule({
-      imports: [
-        LoginPage
-      ],
+      imports: [LoginPage],
       providers: [
         provideIonicAngular(),
         provideRouter([]),
@@ -22,6 +25,10 @@ describe('LoginPage', () => {
             set: jasmine.createSpy('set').and.resolveTo(undefined),
             get: jasmine.createSpy('get').and.resolveTo(null)
           }
+        },
+        {
+          provide: ToastController,
+          useValue: { create: createToast }
         }
       ]
     }).compileComponents();
@@ -30,6 +37,8 @@ describe('LoginPage', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
+
+  afterEach(() => fixture.destroy());
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -47,5 +56,42 @@ describe('LoginPage', () => {
     expect(compiled.querySelector('ion-label[position="stacked"]')).toBeTruthy();
     expect(compiled.querySelectorAll('ion-button').length).toBe(2);
     expect(compiled.querySelector('.forgot-password button')).toBeTruthy();
+  });
+
+  it('rejects submission when email or password is missing', async () => {
+    component.email = 'igor@example.com';
+    component.password = '';
+
+    await component.login();
+
+    expect(createToast).toHaveBeenCalledWith(jasmine.objectContaining({
+      message: 'Preencha o e-mail e a senha.',
+      color: 'warning'
+    }));
+    expect(component.loading).toBeFalse();
+  });
+
+  it('rejects an invalid email before sending a request', async () => {
+    component.email = 'email-invalido';
+    component.password = 'senha-segura-123';
+
+    await component.login();
+
+    expect(createToast).toHaveBeenCalledWith(jasmine.objectContaining({
+      message: 'Digite um e-mail válido.',
+      color: 'warning'
+    }));
+    expect(component.loading).toBeFalse();
+  });
+
+  it('does not start a second login while a request is in progress', async () => {
+    component.email = 'igor@example.com';
+    component.password = 'senha-segura-123';
+    component.loading = true;
+
+    await component.login();
+
+    expect(createToast).not.toHaveBeenCalled();
+    expect(component.loading).toBeTrue();
   });
 });
