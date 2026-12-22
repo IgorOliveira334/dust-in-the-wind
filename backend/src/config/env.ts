@@ -9,7 +9,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL não foi configurada."),
   JWT_SECRET: z.string().min(32, "JWT_SECRET precisa ter pelo menos 32 caracteres."),
   CORS_ORIGINS: z.string().default("http://localhost:8100,http://localhost:4200"),
-  APP_BASE_URL: z.string().url().default("http://localhost:8100"),
+  APP_BASE_URL: z.string().url().optional(),
   API_FOOTBALL_KEY: z.string().min(1).optional(),
   NEWSDATA_API_KEY: z.string().min(1).optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
@@ -25,5 +25,39 @@ if (!parsed.success) {
   throw new Error("Verifique as variáveis de ambiente do backend.");
 }
 
-export const env = parsed.data;
-export const corsOrigins = env.CORS_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean);
+export const corsOrigins = parsed.data.CORS_ORIGINS
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+// Em produção, nunca gere links de recuperação apontando silenciosamente para
+// localhost. Se APP_BASE_URL não estiver definida, usa a primeira origem CORS
+// configurada (a origem pública permitida pelo próprio backend).
+const productionFallback = corsOrigins.find((origin) => {
+  try {
+    return new URL(origin).protocol === "https:";
+  } catch {
+    return false;
+  }
+});
+
+const appBaseUrl = parsed.data.APP_BASE_URL ??
+  (parsed.data.NODE_ENV === "production"
+    ? productionFallback ?? corsOrigins[0]
+    : "http://localhost:8100");
+
+if (!appBaseUrl) {
+  throw new Error("Configure APP_BASE_URL ou ao menos uma origem em CORS_ORIGINS.");
+}
+
+if (
+  parsed.data.NODE_ENV === "production" &&
+  new URL(appBaseUrl).protocol !== "https:"
+) {
+  console.warn("APP_BASE_URL não usa HTTPS em produção; confira a configuração dos links de recuperação.");
+}
+
+export const env = {
+  ...parsed.data,
+  APP_BASE_URL: appBaseUrl
+};
