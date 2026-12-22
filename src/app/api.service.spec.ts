@@ -43,13 +43,10 @@ describe('ApiService', () => {
     request.flush({ response: [] });
   });
 
-  it('requests fixtures for tomorrow with the São Paulo timezone', () => {
-    const expectedDate = new Date();
-    expectedDate.setDate(expectedDate.getDate() + 1);
-
+  it('requests fixtures for tomorrow using the São Paulo calendar date', () => {
     service.getUpcomingGames().subscribe();
 
-    const expectedUrl = `${environment.apiBaseUrl}/football/fixtures?date=${formatDate(expectedDate)}&timezone=America/Sao_Paulo`;
+    const expectedUrl = `${environment.apiBaseUrl}/football/fixtures?date=${dateInSaoPaulo(1)}&timezone=America/Sao_Paulo`;
     const request = httpMock.expectOne(expectedUrl);
 
     expect(request.request.method).toBe('GET');
@@ -57,13 +54,10 @@ describe('ApiService', () => {
     request.flush({ response: [] });
   });
 
-  it('requests fixtures for yesterday with the São Paulo timezone', () => {
-    const expectedDate = new Date();
-    expectedDate.setDate(expectedDate.getDate() - 1);
-
+  it('requests fixtures for yesterday using the São Paulo calendar date', () => {
     service.getRecentGames().subscribe();
 
-    const expectedUrl = `${environment.apiBaseUrl}/football/fixtures?date=${formatDate(expectedDate)}&timezone=America/Sao_Paulo`;
+    const expectedUrl = `${environment.apiBaseUrl}/football/fixtures?date=${dateInSaoPaulo(-1)}&timezone=America/Sao_Paulo`;
     const request = httpMock.expectOne(expectedUrl);
 
     expect(request.request.method).toBe('GET');
@@ -72,10 +66,26 @@ describe('ApiService', () => {
   });
 });
 
-function formatDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+function dateInSaoPaulo(offsetDays: number): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find(item => item.type === type)?.value ?? '';
+
+  const date = new Date(Date.UTC(
+    Number(part('year')),
+    Number(part('month')) - 1,
+    Number(part('day')) + offsetDays
+  ));
+
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
 }
