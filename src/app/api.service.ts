@@ -10,10 +10,27 @@ export class ApiService {
 
   private readonly url = `${environment.apiBaseUrl}/football/fixtures`;
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+  private getSaoPauloDate(offsetDays = 0): string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find(item => item.type === type)?.value ?? '';
+
+    // Faz a soma no calendário de São Paulo, independentemente do fuso do aparelho.
+    const target = new Date(Date.UTC(
+      Number(part('year')),
+      Number(part('month')) - 1,
+      Number(part('day')) + offsetDays
+    ));
+
+    const year = target.getUTCFullYear();
+    const month = String(target.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(target.getUTCDate()).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
   }
@@ -22,24 +39,18 @@ export class ApiService {
     return this.http.get<any>(`${this.url}?live=all`);
   }
 
-  // Partidas de amanhã
+  // Partidas de amanhã no calendário de São Paulo.
   getUpcomingGames() {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const date = this.formatDate(tomorrow);
+    const date = this.getSaoPauloDate(1);
 
     return this.http.get<any>(
       `${this.url}?date=${date}&timezone=America/Sao_Paulo`
     );
   }
 
-  // Partidas de ontem
+  // Partidas de ontem no calendário de São Paulo.
   getRecentGames() {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const date = this.formatDate(yesterday);
+    const date = this.getSaoPauloDate(-1);
 
     return this.http.get<any>(
       `${this.url}?date=${date}&timezone=America/Sao_Paulo`
