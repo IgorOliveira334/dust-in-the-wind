@@ -17,7 +17,43 @@ describe('RecoverPage', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => fixture.destroy());
+
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('rejects an invalid email before sending a recovery request', async () => {
+    component.email = 'email-invalido';
+
+    await component.recoverPassword();
+
+    expect(component.isError).toBeTrue();
+    expect(component.message).toBe('Informe um endereço de e-mail válido.');
+    expect(component.loading).toBeFalse();
+  });
+
+  it('rejects a new password shorter than 12 characters', async () => {
+    component.token = 'valid-reset-token';
+    component.password = 'curta';
+    component.confirmPassword = 'curta';
+
+    await component.recoverPassword();
+
+    expect(component.isError).toBeTrue();
+    expect(component.message).toBe('A senha deve ter entre 12 e 72 caracteres.');
+    expect(component.loading).toBeFalse();
+  });
+
+  it('rejects a password confirmation that does not match', async () => {
+    component.token = 'valid-reset-token';
+    component.password = 'senha-segura-123';
+    component.confirmPassword = 'senha-diferente-123';
+
+    await component.recoverPassword();
+
+    expect(component.isError).toBeTrue();
+    expect(component.message).toBe('As senhas não coincidem.');
+    expect(component.loading).toBeFalse();
   });
 });
