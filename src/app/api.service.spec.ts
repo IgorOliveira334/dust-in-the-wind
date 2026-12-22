@@ -49,11 +49,8 @@ describe('ApiService', () => {
 
     service.getUpcomingGames().subscribe();
 
-    const request = httpMock.expectOne(
-      (candidate) =>
-        candidate.url === `${environment.apiBaseUrl}/football/fixtures`
-        && candidate.params.has('date')
-    );
+    const expectedUrl = `${environment.apiBaseUrl}/football/fixtures?date=${formatDate(expectedDate)}&timezone=America/Sao_Paulo`;
+    const request = httpMock.expectOne(expectedUrl);
 
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('date')).toBe(formatDate(expectedDate));
