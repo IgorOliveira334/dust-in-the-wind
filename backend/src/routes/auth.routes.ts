@@ -28,6 +28,18 @@ const authAttemptLimiter = rateLimit({
   }
 });
 
+// Cadastros bem-sucedidos também contam: caso contrário, skipSuccessfulRequests
+// permitiria criar contas ilimitadas a partir do mesmo endereço IP.
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Limite de cadastros atingido. Tente novamente daqui a uma hora."
+  }
+});
+
 const passwordResetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -74,7 +86,7 @@ function escapeHtml(value: string): string {
   })[character] ?? character);
 }
 
-authRouter.post("/register", authAttemptLimiter, async (req, res) => {
+authRouter.post("/register", registrationLimiter, async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
 
   if (!parsed.success) {
