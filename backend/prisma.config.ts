@@ -7,8 +7,8 @@ export default defineConfig({
     path: "prisma/migrations"
   },
   // Prisma 7 requires the connection URL in this config file.
-  // Keep generation/typecheck working when no database is present (e.g. CI).
+  // Migrations use the direct connection; the app uses DATABASE_URL.
   datasource: {
-    url: process.env.DATABASE_URL ?? ""
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? ""
   }
 });
