@@ -1,5 +1,5 @@
-// Em produção, o servidor web deve encaminhar /api para o backend.
+// URL pública da API para builds web e Android/Capacitor.
 export const environment = {
   production: true,
-  apiBaseUrl: '/api'
+  apiBaseUrl: 'https://dust-in-the-wind-api-production.up.railway.app/api'
 };
