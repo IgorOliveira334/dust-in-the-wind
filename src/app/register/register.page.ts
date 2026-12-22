@@ -1,4 +1,3 @@
-﻿
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -62,6 +61,14 @@ export class RegisterPage {
     if (this.password.length < 12) {
       await this.showToast(
         'A senha deve ter pelo menos 12 caracteres.',
+        'warning'
+      );
+      return;
+    }
+
+    if (new TextEncoder().encode(this.password).length > 72) {
+      await this.showToast(
+        'A senha deve ter no máximo 72 bytes em UTF-8.',
         'warning'
       );
       return;
