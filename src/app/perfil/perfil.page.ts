@@ -150,6 +150,14 @@ export class PerfilPage implements OnInit {
         );
         return;
       }
+
+      if (new TextEncoder().encode(this.senha).length > 72) {
+        await this.mostrarToast(
+          'A nova senha deve ter no máximo 72 bytes em UTF-8.',
+          'warning'
+        );
+        return;
+      }
     }
 
     this.salvando = true;
