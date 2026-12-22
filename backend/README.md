@@ -91,7 +91,7 @@ cada uma mantém o seu.
 - `POST /api/chat` é público e limitado por IP. Quem precisar controlar custo do OpenRouter deve exigir autenticação nessa rota.
 - Se o app for empacotado com Capacitor (Android), a origem das requisições é `http://localhost` (ou `https://localhost`); inclua-a em `CORS_ORIGINS`.
 - A resposta de solicitação de recuperação não revela se o e-mail existe.
-- Senhas são armazenadas com bcrypt; o backend aceita senhas de 12 a 72 caracteres.
+- Senhas são armazenadas com bcrypt; o backend exige pelo menos 12 caracteres e limita o tamanho a 72 bytes em UTF-8 (o que pode representar menos de 72 caracteres quando há símbolos multibyte).
 - O JWT expira em uma hora. Refresh tokens e revogação imediata de sessões ainda não estão implementados.
 - O rate limit atual usa memória local do processo; para múltiplas instâncias, adote um store compartilhado.
 - Configure backup, monitoramento e alertas no provedor de produção.
