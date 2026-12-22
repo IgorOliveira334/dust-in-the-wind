@@ -83,8 +83,9 @@ export class RecoverPage implements OnInit {
   }
 
   private async resetPassword(): Promise<void> {
-    if (this.password.length < 12 || this.password.length > 72) {
-      this.setFeedback("A senha deve ter entre 12 e 72 caracteres.", true);
+    const passwordBytes = new TextEncoder().encode(this.password).length;
+    if (this.password.length < 12 || passwordBytes > 72) {
+      this.setFeedback("A senha deve ter pelo menos 12 caracteres e no máximo 72 bytes em UTF-8.", true);
       return;
     }
 
