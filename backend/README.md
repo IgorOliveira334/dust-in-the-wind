@@ -1,6 +1,6 @@
 # Dust in the Wind — API
 
-Backend REST do aplicativo Ionic/Angular.
+Backend REST da aplicação web Dust in the Wind.
 
 ## Stack
 
@@ -43,21 +43,22 @@ Backend REST do aplicativo Ionic/Angular.
 
 As chaves de serviços externos ficam exclusivamente no backend. Nunca coloque chaves privadas nos arquivos Angular ou no GitHub.
 
-## Deploy na nuvem
+## Deploy
 
-Configure um serviço Node no Render com:
+Configure o serviço Node que hospeda a API com:
 
-- Root Directory: `backend`
-- Build Command: `npm ci && npm run build`
-- Start Command: `npm run prisma:migrate:deploy && npm start`
-- Health Check Path: `/health`
+- Diretório raiz: `backend`
+- Instalação: `npm ci`
+- Build: `npm run build`
+- Inicialização: `npm run prisma:migrate:deploy && npm start`
+- Health check: `/health`
 
-Configure no painel do serviço, nunca no Git:
+Configure no painel do provedor, nunca no Git:
 
-- `DATABASE_URL` (conexão com pooling para a aplicação)
+- `DATABASE_URL` (conexão com pooling para a aplicação, quando aplicável)
 - `DIRECT_URL` (conexão direta para migrations; pode ser igual à DATABASE_URL se não houver pooler)
 - `JWT_SECRET`
-- `TRUST_PROXY_HOPS` com o número exato de proxies reversos confiáveis (0 por padrão; configure 1 somente se houver um proxy confiável à frente da API)
+- `TRUST_PROXY_HOPS` com o número exato de proxies reversos confiáveis (0 por padrão)
 - `NODE_ENV=production`
 - `CORS_ORIGINS` com a origem HTTPS real do frontend
 - `APP_BASE_URL` com a URL pública do frontend
@@ -65,13 +66,14 @@ Configure no painel do serviço, nunca no Git:
 - `RESEND_API_KEY` e `RESEND_FROM`, se usar recuperação de senha
 - `NEWSDATA_API_KEY` e `API_FOOTBALL_KEY`, se usar notícias e futebol
 
-O banco PostgreSQL deve ser provisionado separadamente. Em provedores como Neon, use a URL com pooling em DATABASE_URL e a URL direta em DIRECT_URL.
+O banco PostgreSQL deve estar provisionado e acessível pelo serviço. Em provedores com pooler, use a URL com pooling em `DATABASE_URL` e a URL direta em `DIRECT_URL`.
 
 ## Testes
 
 ```bash
 npm test          # testes automatizados (node:test + tsx)
 npm run typecheck # checagem de tipos sem gerar arquivos
+npm run build     # gera Prisma Client e compila TypeScript
 ```
 
 ## Cache das APIs externas
@@ -84,14 +86,13 @@ cada uma mantém o seu.
 
 ## Segurança e pendências operacionais
 
-- Tokens de redefinição são aleatórios, armazenados somente como hash e expiram em 30 minutos; há no máximo um token ativo por usuário, imposto por índice único no PostgreSQL, e tokens expirados são removidos a cada novo pedido.
-- O Express não confia em `X-Forwarded-For` por padrão (`TRUST_PROXY_HOPS=0`). Em produção atrás de proxy reverso, configure a quantidade real de saltos confiáveis para que HTTPS, IP do cliente e rate limit sejam interpretados corretamente; não use `1` sem confirmar a topologia.
+- Tokens de redefinição são aleatórios, armazenados somente como hash e expiram em 30 minutos; há no máximo um token ativo por usuário, imposto por índice único no PostgreSQL.
+- O Express não confia em `X-Forwarded-For` por padrão (`TRUST_PROXY_HOPS=0`). Em produção atrás de proxy reverso, configure a quantidade real de saltos confiáveis; não use `1` sem confirmar a topologia.
 - O JWT carrega uma impressão digital da senha atual e é conferido no banco a cada requisição autenticada. Trocar ou redefinir a senha invalida todas as sessões antigas; `PATCH /api/auth/me` devolve um token novo quando a senha muda.
 - O login faz a comparação de senha mesmo quando o e-mail não existe, para o tempo de resposta não revelar quais e-mails têm conta.
 - `POST /api/chat` é público e limitado por IP. Quem precisar controlar custo do OpenRouter deve exigir autenticação nessa rota.
-- Se o app for empacotado com Capacitor (Android), a origem das requisições é `http://localhost` (ou `https://localhost`); inclua-a em `CORS_ORIGINS`.
 - A resposta de solicitação de recuperação não revela se o e-mail existe.
-- Senhas são armazenadas com bcrypt; o backend exige pelo menos 12 caracteres e limita o tamanho a 72 bytes em UTF-8 (o que pode representar menos de 72 caracteres quando há símbolos multibyte).
+- Senhas são armazenadas com bcrypt; o backend exige pelo menos 12 caracteres e limita o tamanho a 72 bytes em UTF-8.
 - O JWT expira em uma hora. Refresh tokens e revogação imediata de sessões ainda não estão implementados.
 - O rate limit atual usa memória local do processo; para múltiplas instâncias, adote um store compartilhado.
 - Configure backup, monitoramento e alertas no provedor de produção.
